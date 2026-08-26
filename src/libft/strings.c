@@ -1,6 +1,6 @@
-/* src/libk/str.c */
+/* src/libft/strings.c */
 
-#include "libk.h"
+#include "libft.h"
 
 size_t strlen(const char *s)
 {

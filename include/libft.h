@@ -1,7 +1,7 @@
-/* include/libk.h -- the kernel's own freestanding helpers. */
+/* include/libft.h -- the kernel's own freestanding helpers. */
 
-#ifndef LIBK_H
-# define LIBK_H
+#ifndef LIBFT_H
+# define LIBFT_H
 
 # include "types.h"
 

@@ -1,6 +1,6 @@
-/* src/libk/mem.c */
+/* src/libft/memory.c */
 
-#include "libk.h"
+#include "libft.h"
 
 void *memset(void *dst, int c, size_t n)
 {

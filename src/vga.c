@@ -1,7 +1,7 @@
 /* src/vga.c -- VGA text-mode screen driver. */
 
 #include "vga.h"
-#include "libk.h"
+#include "libft.h"
 #include "io.h"
 
 #define VGA_BUFFER      ((volatile u16 *)0xB8000)
