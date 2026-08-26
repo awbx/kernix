@@ -40,5 +40,10 @@ void    terminal_write(const char *s, size_t n);
 void    terminal_puts(const char *s);
 
 void    terminal_set_cursor(size_t row, size_t column);
+void    terminal_show_cursor(void);
+void    terminal_hide_cursor(void);
+
+/* Draw one cell without moving the cursor, for direct screen addressing. */
+void    terminal_putentryat(char c, u8 color, size_t x, size_t y);
 
 #endif

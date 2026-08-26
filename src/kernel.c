@@ -2,6 +2,7 @@
 
 #include "types.h"
 #include "vga.h"
+#include "demo.h"
 
 #define MULTIBOOT_BOOTLOADER_MAGIC 0x2BADB002
 
@@ -21,4 +22,8 @@ void kernel_main(u32 magic, u32 multiboot_info)
     terminal_set_color(terminal_make_color(VGA_COLOR_LIGHT_CYAN, VGA_COLOR_BLACK));
     terminal_puts("42\n");
     terminal_set_color(terminal_make_color(VGA_COLOR_LIGHT_GREY, VGA_COLOR_BLACK));
+
+    /* Screen colour tests. Remove these two calls for a bare mandatory kernel. */
+    demo_color_bar(2);
+    demo_pyramid(4);
 }

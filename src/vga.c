@@ -7,6 +7,9 @@
 #define VGA_BUFFER      ((volatile u16 *)0xB8000)
 #define VGA_CRTC_INDEX  0x3D4
 #define VGA_CRTC_DATA   0x3D5
+#define VGA_ATTR_INDEX  0x3C0
+#define VGA_ATTR_READ   0x3C1
+#define VGA_INPUT_STATUS 0x3DA
 
 static volatile u16 *g_buffer = VGA_BUFFER;
 static size_t        g_row;
@@ -50,8 +53,33 @@ void terminal_clear(void)
     vga_update_cursor();
 }
 
+/*
+ * By default bit 7 of a cell's attribute byte means "blink", which leaves only
+ * 8 usable background colours. Clearing bit 3 of the Attribute Mode Control
+ * register turns that bit into background intensity, giving all 16.
+ */
+static void vga_disable_blink(void)
+{
+    u8 mode;
+
+    /* Reading the input status register resets the attribute address flip-flop. */
+    (void)inb(VGA_INPUT_STATUS);
+    /* Bit 5 keeps the palette enabled while we address the register. */
+    outb(VGA_ATTR_INDEX, 0x10 | 0x20);
+    mode = inb(VGA_ATTR_READ);
+
+    (void)inb(VGA_INPUT_STATUS);
+    outb(VGA_ATTR_INDEX, 0x10 | 0x20);
+    outb(VGA_ATTR_INDEX, mode & (u8)~0x08);
+
+    /* Re-enable video output. */
+    (void)inb(VGA_INPUT_STATUS);
+    outb(VGA_ATTR_INDEX, 0x20);
+}
+
 void terminal_init(void)
 {
+    vga_disable_blink();
     g_color = terminal_make_color(VGA_COLOR_LIGHT_GREY, VGA_COLOR_BLACK);
     terminal_clear();
 }
@@ -73,6 +101,29 @@ void terminal_set_cursor(size_t row, size_t column)
     g_row = row;
     g_column = column;
     vga_update_cursor();
+}
+
+void terminal_show_cursor(void)
+{
+    /* Cursor scanline start register: clearing bit 5 turns the cursor on. */
+    outb(VGA_CRTC_INDEX, 0x0A);
+    outb(VGA_CRTC_DATA, 14);
+    outb(VGA_CRTC_INDEX, 0x0B);
+    outb(VGA_CRTC_DATA, 15);
+    vga_update_cursor();
+}
+
+void terminal_hide_cursor(void)
+{
+    outb(VGA_CRTC_INDEX, 0x0A);
+    outb(VGA_CRTC_DATA, 0x20);
+}
+
+void terminal_putentryat(char c, u8 color, size_t x, size_t y)
+{
+    if (x >= VGA_WIDTH || y >= VGA_HEIGHT)
+        return;
+    g_buffer[y * VGA_WIDTH + x] = vga_entry(c, color);
 }
 
 /* Shift every line up by one and blank the last one. */
