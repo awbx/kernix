@@ -16,6 +16,7 @@ ISO_DIR   := $(BUILD_DIR)/iso
 CFLAGS := \
 	-std=gnu11 \
 	-I$(INC_DIR) \
+	-O2 \
 	-ffreestanding \
 	-fno-builtin \
 	-fno-stack-protector \
