@@ -5,8 +5,37 @@
 
 # include "types.h"
 
-# define VGA_WIDTH  80
-# define VGA_HEIGHT 25
+/*
+ * Screen geometry. Override from the Makefile with -DVGA_WIDTH / -DVGA_HEIGHT.
+ *
+ * The CRTC keeps scanning 720x400 pixels, so the geometry is really a choice of
+ * font cell: 80 columns of 9-pixel-wide cells, and 400 / VGA_FONT_HEIGHT rows.
+ * 25 rows uses the 8x16 font the BIOS already loaded; 50 rows uses the 8x8 font
+ * in vga_font.c. Anything else needs the CRTC timings reprogrammed as well.
+ */
+# ifndef VGA_WIDTH
+#  define VGA_WIDTH  80
+# endif
+
+# ifndef VGA_HEIGHT
+#  define VGA_HEIGHT 50
+# endif
+
+# define VGA_SCANLINES 400
+
+/* A literal, not VGA_SCANLINES / VGA_HEIGHT, so it can be stringified. */
+# if VGA_HEIGHT == 50
+#  define VGA_FONT_HEIGHT 8
+# elif VGA_HEIGHT == 25
+#  define VGA_FONT_HEIGHT 16
+# else
+#  error "VGA_HEIGHT must be 25 (8x16 font) or 50 (8x8 font)"
+# endif
+
+_Static_assert(VGA_WIDTH == 80,
+    "only 80 columns fit in the 720-pixel line this mode scans");
+_Static_assert(VGA_FONT_HEIGHT * VGA_HEIGHT == VGA_SCANLINES,
+    "the character cells must exactly fill the 400 scanned lines");
 
 enum e_vga_color
 {

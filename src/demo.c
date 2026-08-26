@@ -3,8 +3,11 @@
 #include "demo.h"
 #include "vga.h"
 
-#define PYRAMID_HEIGHT  8
+/* Scale with the screen: 8 rows tall at 80x25, 16 at 80x50. */
+#define PYRAMID_HEIGHT  (VGA_HEIGHT / 3)
 #define PYRAMID_WIDTH   (PYRAMID_HEIGHT * 2 - 1)
+
+_Static_assert(PYRAMID_WIDTH <= VGA_WIDTH, "pyramid is wider than the screen");
 #define DEMO_DELAY      2000000
 
 /* Every colour except black, so each block is visible against the screen. */

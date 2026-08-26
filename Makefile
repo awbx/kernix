@@ -10,12 +10,18 @@ QEMU   := qemu-system-i386
 
 SRC_DIR   := src
 INC_DIR   := include
+# Screen geometry: 80 columns, 25 rows (8x16 font) or 50 rows (8x8 font).
+VGA_WIDTH  := 80
+VGA_HEIGHT := 50
+
 BUILD_DIR := build
 ISO_DIR   := $(BUILD_DIR)/iso
 
 CFLAGS := \
 	-std=gnu11 \
 	-I$(INC_DIR) \
+	-DVGA_WIDTH=$(VGA_WIDTH) \
+	-DVGA_HEIGHT=$(VGA_HEIGHT) \
 	-O2 \
 	-ffreestanding \
 	-fno-builtin \

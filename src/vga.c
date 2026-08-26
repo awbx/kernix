@@ -3,6 +3,7 @@
 #include "vga.h"
 #include "libft.h"
 #include "io.h"
+#include "vga_font.h"
 
 #define VGA_BUFFER      ((volatile u16 *)0xB8000)
 #define VGA_CRTC_INDEX  0x3D4
@@ -10,6 +11,15 @@
 #define VGA_ATTR_INDEX  0x3C0
 #define VGA_ATTR_READ   0x3C1
 #define VGA_INPUT_STATUS 0x3DA
+#define VGA_SEQ_INDEX   0x3C4
+#define VGA_SEQ_DATA    0x3C5
+#define VGA_GC_INDEX    0x3CE
+#define VGA_GC_DATA     0x3CF
+
+/* Plane 2 is mapped here while a font is being uploaded. */
+#define VGA_PLANE2      ((volatile u8 *)0xA0000)
+/* The hardware reserves 32 bytes per glyph whatever the font height. */
+#define VGA_GLYPH_STRIDE 32
 
 static volatile u16 *g_buffer = VGA_BUFFER;
 static size_t        g_row;
@@ -77,9 +87,88 @@ static void vga_disable_blink(void)
     outb(VGA_ATTR_INDEX, 0x20);
 }
 
+static void seq_write(u8 index, u8 value)
+{
+    outb(VGA_SEQ_INDEX, index);
+    outb(VGA_SEQ_DATA, value);
+}
+
+static void gc_write(u8 index, u8 value)
+{
+    outb(VGA_GC_INDEX, index);
+    outb(VGA_GC_DATA, value);
+}
+
+/*
+ * Glyph bitmaps live in plane 2, which text mode normally hides: reads and
+ * writes to 0xB8000 are steered to planes 0 and 1 (character and attribute) by
+ * odd/even addressing. To reach plane 2 we switch the sequencer and graphics
+ * controller into a flat mode, copy the font in, then put them back.
+ */
+static void vga_load_font(const u8 *font, u8 height)
+{
+    volatile u8 *plane;
+    size_t       glyph;
+    size_t       line;
+
+    /* Address plane 2 linearly at 0xA0000. */
+    seq_write(0x00, 0x01);  /* synchronous reset                     */
+    seq_write(0x02, 0x04);  /* map mask: write to plane 2 only        */
+    seq_write(0x04, 0x07);  /* memory mode: sequential, no odd/even   */
+    seq_write(0x00, 0x03);  /* end reset                              */
+    gc_write(0x04, 0x02);   /* read map select: plane 2               */
+    gc_write(0x05, 0x00);   /* write mode 0, no odd/even              */
+    gc_write(0x06, 0x04);   /* map 0xA0000-0xAFFFF, alphanumeric      */
+
+    plane = VGA_PLANE2;
+    glyph = 0;
+    while (glyph < VGA_FONT_GLYPHS)
+    {
+        line = 0;
+        while (line < height)
+        {
+            plane[glyph * VGA_GLYPH_STRIDE + line] = font[glyph * height + line];
+            line++;
+        }
+        /* Blank the padding so a taller previous font leaves no residue. */
+        while (line < VGA_GLYPH_STRIDE)
+            plane[glyph * VGA_GLYPH_STRIDE + line++] = 0;
+        glyph++;
+    }
+
+    /* Back to normal text-mode addressing. */
+    seq_write(0x00, 0x01);
+    seq_write(0x02, 0x03);  /* map mask: planes 0 and 1               */
+    seq_write(0x04, 0x03);  /* memory mode: odd/even                  */
+    seq_write(0x00, 0x03);
+    gc_write(0x04, 0x00);   /* read map select: plane 0               */
+    gc_write(0x05, 0x10);   /* odd/even mode                          */
+    gc_write(0x06, 0x0E);   /* map 0xB8000-0xBFFFF, alphanumeric      */
+}
+
+/*
+ * The CRTC scans a fixed 400 lines, so shrinking the character cell is what
+ * adds rows: 16 scanlines gives 25 rows, 8 gives 50.
+ */
+static void vga_set_char_height(u8 height)
+{
+    u8 max_scan_line;
+
+    outb(VGA_CRTC_INDEX, 0x09);
+    max_scan_line = inb(VGA_CRTC_DATA);
+    max_scan_line = (max_scan_line & 0xE0) | (u8)(height - 1);
+    outb(VGA_CRTC_DATA, max_scan_line);
+}
+
 void terminal_init(void)
 {
     vga_disable_blink();
+    if (VGA_FONT_HEIGHT == 8)
+    {
+        /* The BIOS only left us an 8x16 font, so supply our own. */
+        vga_load_font(g_vga_font_8x8, 8);
+        vga_set_char_height(8);
+    }
     g_color = terminal_make_color(VGA_COLOR_LIGHT_GREY, VGA_COLOR_BLACK);
     terminal_clear();
 }
@@ -107,9 +196,9 @@ void terminal_show_cursor(void)
 {
     /* Cursor scanline start register: clearing bit 5 turns the cursor on. */
     outb(VGA_CRTC_INDEX, 0x0A);
-    outb(VGA_CRTC_DATA, 14);
+    outb(VGA_CRTC_DATA, VGA_FONT_HEIGHT - 2);
     outb(VGA_CRTC_INDEX, 0x0B);
-    outb(VGA_CRTC_DATA, 15);
+    outb(VGA_CRTC_DATA, VGA_FONT_HEIGHT - 1);
     vga_update_cursor();
 }
 
