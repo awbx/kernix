@@ -1,20 +1,54 @@
-# KFS — Kernel From Scratch
+# Kernix
 
-A small 32-bit x86 kernel written from scratch, booted by GRUB, with no
-operating system, no C standard library, and no external dependencies at
-runtime. It brings up a VGA text-mode screen driver and prints to it.
+A 32-bit x86 kernel written from scratch — no operating system underneath, no C
+standard library, and no runtime dependencies. Built for 42's **Kernel From
+Scratch** series, which runs from a bootable "hello world" all the way to a
+small Unix-like OS.
 
-**KFS-1 — Grub, boot and screen.**
+**Currently at `v0.1.0` — KFS-1, *Grub, boot and screen*.**
+
+## What works today
 
 - Multiboot-compliant kernel booted by GRUB
 - Custom linker script, loaded at 1 MiB
-- VGA text-mode driver: colours, scrolling, hardware cursor, `\n \r \t \b`
+- VGA text-mode driver: 16 colours, scrolling, hardware cursor, `\n \r \t \b`
 - 80×50 text mode with a built-in 8×8 font (80×25 also supported)
 - A small kernel library (`libft`) — `strlen`, `strcmp`, `memcpy`, …
 - Colour test: all 16 colours plus an animated pyramid
 
-A full beginner-friendly walkthrough of how everything works is in
-[KFS-1-explained.pdf](KFS-1-explained.pdf).
+---
+
+## Roadmap
+
+Ten subjects, each one building on the last. One minor version per subject.
+
+| Version | Subject | Title | What it adds | Status |
+| --- | --- | --- | --- | --- |
+| `0.1.0` | KFS-1 | Grub, boot and screen | Multiboot header, custom linker script, VGA text-mode screen interface, basic kernel library | ✅ Done |
+| `0.2.0` | KFS-2 | GDT & Stack | A Global Descriptor Table at `0x00000800` (kernel/user code, data and stack), plus a tool to print the kernel stack | ⬜ Planned |
+| `0.3.0` | KFS-3 | Memory | Enable paging, define kernel and user space, create/get pages, allocate–free–size for both virtual and physical memory, kernel panics | ⬜ Planned |
+| `0.4.0` | KFS-4 | Interrupts | An Interrupt Descriptor Table, a signal-callback system, scheduling signals, register cleanup and stack saving before a panic, keyboard handling through the IDT | ⬜ Planned |
+| `0.5.0` | KFS-5 | Processes | Process structures (PID, status, parent/children, stack and heap, signal queue, owner), `fork`, and the `wait` / `exit` / `getuid` / signal helpers | ⬜ Planned |
+| `0.6.0` | KFS-6 | Filesystem | An IDE read/write interface, an ext2 reader (superblock, groups, inodes), a filesystem structure, and `cat` / `cd` / `pwd` in the console | ⬜ Planned |
+| `0.7.0` | KFS-7 | Syscalls, Sockets and env | A syscall table with its ASM IDT callback, a working Unix environment, user accounts, inter-process sockets over syscalls, a Unix file hierarchy | ⬜ Planned |
+| `0.8.0` | KFS-8 | Modules | An internal module API — creation, destruction, kernel↔module communication and configurable callbacks — proven with a keyboard module and a time module | ⬜ Planned |
+| `0.9.0` | KFS-9 | ELF | An ELF parser and loader, executing ELF files through an `execve`-like syscall, and loading modules as ELF at run time | ⬜ Planned |
+| `1.0.0` | KFS-10 | The END | A POSIX shell, a complete libc, and the basic Unix binaries (`cat`, `cp`, `ls`, `ps`, `kill`, `mkdir`, …) | ⬜ Planned |
+
+### Versioning
+
+Semantic-ish, anchored to the subjects:
+
+- **Minor** — one per completed subject. KFS-*n* ships as `0.n.0`.
+- **Patch** — fixes and improvements to an already-shipped subject: `0.1.1`, `0.1.2`, …
+- **Major** — `1.0.0` marks KFS-10, the end of the series and a self-hosting OS.
+
+Each completed subject is tagged in git:
+
+```sh
+git tag -a v0.1.0 -m "KFS-1: Grub, boot and screen"
+git push origin v0.1.0
+```
 
 ---
 
@@ -70,8 +104,8 @@ guide](https://wiki.osdev.org/GCC_Cross-Compiler), then make sure
 ## Build and run
 
 ```sh
-git clone git@github.com:awbx/kfs.git
-cd kfs
+git clone git@github.com:awbx/kernix.git
+cd kernix
 make run
 ```
 
