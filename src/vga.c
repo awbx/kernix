@@ -5,7 +5,7 @@
 #include "io.h"
 #include "vga_font.h"
 
-#define VGA_BUFFER      ((volatile u16 *)0xB8000)
+#define VGA_BUFFER      ((volatile t_vga_cell *)0xB8000)
 #define VGA_CRTC_INDEX  0x3D4
 #define VGA_CRTC_DATA   0x3D5
 #define VGA_ATTR_INDEX  0x3C0
@@ -21,19 +21,32 @@
 /* The hardware reserves 32 bytes per glyph whatever the font height. */
 #define VGA_GLYPH_STRIDE 32
 
-static volatile u16 *g_buffer = VGA_BUFFER;
-static size_t        g_row;
-static size_t        g_column;
-static u8            g_color;
+/*
+ * One character cell as the hardware stores it: the code point in the low
+ * byte, the attribute (foreground | background << 4) in the high byte. x86 is
+ * little-endian, so the struct lays out exactly like that pair.
+ */
+typedef struct s_vga_cell
+{
+    u8 c;
+    u8 color;
+}   t_vga_cell;
+
+_Static_assert(sizeof(t_vga_cell) == 2, "a VGA cell is exactly two bytes");
+
+static volatile t_vga_cell *g_buffer = VGA_BUFFER;
+static size_t               g_row;
+static size_t               g_column;
+static u8                   g_color;
 
 u8 terminal_make_color(enum e_vga_color fg, enum e_vga_color bg)
 {
     return (u8)fg | (u8)((u8)bg << 4);
 }
 
-static u16 vga_entry(char c, u8 color)
+static t_vga_cell vga_cell(char c, u8 color)
 {
-    return (u16)(u8)c | (u16)((u16)color << 8);
+    return (t_vga_cell){ (u8)c, color };
 }
 
 /* Move the hardware cursor to the current position. */
@@ -55,7 +68,7 @@ void terminal_clear(void)
     i = 0;
     while (i < VGA_WIDTH * VGA_HEIGHT)
     {
-        g_buffer[i] = vga_entry(' ', g_color);
+        g_buffer[i] = vga_cell(' ', g_color);
         i++;
     }
     g_row = 0;
@@ -212,7 +225,7 @@ void terminal_putentryat(char c, u8 color, size_t x, size_t y)
 {
     if (x >= VGA_WIDTH || y >= VGA_HEIGHT)
         return;
-    g_buffer[y * VGA_WIDTH + x] = vga_entry(c, color);
+    g_buffer[y * VGA_WIDTH + x] = vga_cell(c, color);
 }
 
 /* Shift every line up by one and blank the last one. */
@@ -228,7 +241,7 @@ static void terminal_scroll(void)
     }
     while (i < VGA_HEIGHT * VGA_WIDTH)
     {
-        g_buffer[i] = vga_entry(' ', g_color);
+        g_buffer[i] = vga_cell(' ', g_color);
         i++;
     }
     g_row = VGA_HEIGHT - 1;
@@ -267,11 +280,11 @@ void terminal_putchar(char c)
     {
         if (g_column)
             g_column--;
-        g_buffer[g_row * VGA_WIDTH + g_column] = vga_entry(' ', g_color);
+        g_buffer[g_row * VGA_WIDTH + g_column] = vga_cell(' ', g_color);
         vga_update_cursor();
         return;
     }
-    g_buffer[g_row * VGA_WIDTH + g_column] = vga_entry(c, g_color);
+    g_buffer[g_row * VGA_WIDTH + g_column] = vga_cell(c, g_color);
     g_column++;
     if (g_column == VGA_WIDTH)
         terminal_newline();
