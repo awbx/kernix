@@ -3,7 +3,6 @@ ISO  := kfs.iso
 
 CC     := i686-elf-gcc
 LD     := i686-elf-ld
-AS     := nasm
 GRUB   := i686-elf-grub-file
 MKISO  := i686-elf-grub-mkrescue
 QEMU   := qemu-system-i386
@@ -35,29 +34,20 @@ CFLAGS := \
 	-MMD \
 	-MP
 
-ASFLAGS := -f elf32
-
 LDFLAGS := \
 	-m elf_i386 \
 	-T linker.ld \
 	-nostdlib
 
-C_SOURCES   := $(shell find $(SRC_DIR) -name '*.c')
-ASM_SOURCES := $(shell find $(SRC_DIR) -name '*.asm')
+C_SOURCES := $(shell find $(SRC_DIR) -name '*.c')
 
-OBJECTS := \
-	$(ASM_SOURCES:$(SRC_DIR)/%.asm=$(BUILD_DIR)/%.o) \
-	$(C_SOURCES:$(SRC_DIR)/%.c=$(BUILD_DIR)/%.o)
+OBJECTS := $(C_SOURCES:$(SRC_DIR)/%.c=$(BUILD_DIR)/%.o)
 
 DEPS := $(C_SOURCES:$(SRC_DIR)/%.c=$(BUILD_DIR)/%.d)
 
 .PHONY: all check iso run debug clean fclean re
 
 all: $(NAME)
-
-$(BUILD_DIR)/%.o: $(SRC_DIR)/%.asm
-	mkdir -p $(@D)
-	$(AS) $(ASFLAGS) $< -o $@
 
 $(BUILD_DIR)/%.o: $(SRC_DIR)/%.c
 	mkdir -p $(@D)
