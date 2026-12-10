@@ -62,7 +62,6 @@ OS, which will not boot on bare metal.
 | --- | --- |
 | `i686-elf-gcc` | Compiling the C sources |
 | `i686-elf-ld` (binutils) | Linking with our own linker script |
-| `nasm` | Assembling `src/boot.asm` |
 | `grub-file` | Verifying the Multiboot header |
 | `grub-mkrescue` | Building the bootable ISO |
 | `xorriso` | Required by `grub-mkrescue` to write the ISO |
@@ -72,7 +71,7 @@ OS, which will not boot on bare metal.
 
 ```sh
 brew install i686-elf-binutils i686-elf-gcc i686-elf-grub
-brew install nasm qemu xorriso
+brew install qemu xorriso
 ```
 
 This installs the GRUB tools with an `i686-elf-` prefix, which is what the
@@ -81,7 +80,7 @@ Makefile expects by default. No further configuration is needed.
 ### Linux (Debian / Ubuntu)
 
 ```sh
-sudo apt install nasm qemu-system-x86 xorriso mtools grub-common grub-pc-bin
+sudo apt install qemu-system-x86 xorriso mtools grub-common grub-pc-bin
 ```
 
 The distribution packages provide `grub-file` and `grub-mkrescue` **without**
@@ -177,7 +176,7 @@ other value fails to compile rather than producing a garbled screen.
 │   ├── libft.h           Our miniature standard library
 │   └── demo.h            Colour test
 └── src/
-    ├── boot.asm          Multiboot header, stack setup, entry point
+    ├── boot.c            Multiboot header, stack setup, entry point (no assembly file)
     ├── kernel.c          kernel_main
     ├── vga.c             VGA text-mode driver
     ├── vga_font.c        256 CP437 glyphs, 8 bytes each

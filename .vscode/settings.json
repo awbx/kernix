@@ -1,0 +1,19 @@
+{
+    "clangd.fallbackFlags": [
+        "-xc",
+        "-m32",
+        "-target", "i386-pc-none-elf",
+        "-std=gnu11",
+        "-I${workspaceFolder}/include",
+        "-O2",
+        "-ffreestanding",
+        "-fno-builtin",
+        "-fno-stack-protector",
+        "-fno-pie",
+        "-nostdlib",
+        "-nodefaultlibs",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ]
+}
